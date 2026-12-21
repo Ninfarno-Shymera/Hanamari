@@ -1,6 +1,7 @@
 # Entorno virtual y librerías (se reinstalan con requirements.txt)
 .venv/
 venv/
+dev/
 
 # Caché de Python
 __pycache__/

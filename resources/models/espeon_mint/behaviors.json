@@ -1,9 +1,9 @@
 {
-    "initial": "WALK",
+    "initial": "SIT",
     "behaviors": {
         "STAND": {
             "animation": "STAND",
-            "duration": [4, 10],
+            "duration": [10, 20],
             "canTurn": true,
             "next": {
                 "WALK": 35,
@@ -17,7 +17,7 @@
             "animation": "WALK",
             "requires": ["inFloor"],
             "canTurn": true,
-            "duration": [3, 8],
+            "duration": [10, 15],
             "next": {"STAND": 60, "WALK": 20, "RUN": 20}
         },
         "RUN": {
@@ -29,12 +29,12 @@
         },
         "SIT": {
             "animation": "SIT",
-            "duration": [6, 15],
+            "duration": [30, 60],
             "next": {"STAND": 50, "SLEEP": 30, "SIT": 20}
         },
         "SLEEP": {
             "animation": "SLEEP",
-            "duration": [30, 90],
+            "duration": [60, 90],
             "next": {"STRETCH": 100}
         },
         "STRETCH": {
