@@ -15,6 +15,7 @@ __pycache__/
 *.env
 # Aun no existen
 resources/keys/ 
+concept_art/
 
 # Recursos de prueba
 resources/models/*
