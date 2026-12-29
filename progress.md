@@ -7,7 +7,7 @@ Link: [Shimeji Espeon Alter](https://cachomon.com/shimeji.php?g=1&m=0&a=0&t=0&id
 
 Leyenda de estado: `[ ]` pendiente · `[~]` aplicado, sin probar · `[x]` comprobado
 
-**Nota de versionado:** el proyecto se rehizo desde cero. La 0.056 es la primera version tras el reseteo; el proyecto anterior llegaba aproximadamente a la 0.0512.
+**Nota de versionado:** el proyecto se rehizo desde cero. La 0.056 es la primera version tras el reseteo.
 
 Este archivo es el registro del proyecto: versiones, errores corregidos y errores conocidos.
 

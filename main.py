@@ -6,11 +6,14 @@ from hanamari.body.animation import Animator
 from hanamari.body.screen import Screen
 from hanamari.body.movement import Movement, Physic
 from hanamari.brain.driver import Driver
+from PyQt6.QtGui import QFontDatabase
 
 MODEL_RUTE = "resources/models/espeon_mint"
 ICON_RUTE = "resources/icons/inbox.png"
 SIZE = 128
 POSITION = "center"
+
+QFontDatabase.addApplicationFont("resources/fonts/ktly.ttf")
 
 app = QApplication(sys.argv)
 app.setQuitOnLastWindowClosed(False) #Impide que se cierre la app al cerrar la ventana principal
