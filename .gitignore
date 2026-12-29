@@ -1,39 +1,41 @@
-# Entorno virtual y librerías (se reinstalan con requirements.txt)
-.venv/
-venv/
-dev/
+# Ignora todo lo de la raiz
+/*
 
-# Caché de Python
+# Archivos sueltos
+!/.gitignore
+!/LICENSE
+!/README.md
+!/main.py
+!/progress.md
+!/requirements.txt
+
+# Codigo: solo body y brain
+!/hanamari/
+/hanamari/*
+!/hanamari/__init__.py
+!/hanamari/body/
+!/hanamari/brain/
+
+# Recursos: solo iconos, fuentes y el modelo de prueba
+!/resources/
+/resources/*
+!/resources/fonts/
+/resources/fonts/*
+!/resources/fonts/.gitkeep
+!/resources/icons/
+!/resources/models/
+/resources/models/*
+!/resources/models/espeon_mint/
+/resources/models/espeon_mint/sprites/*
+!/resources/models/espeon_mint/sprites/.gitkeep
+
+# Nunca subir
 __pycache__/
-*.pyc
-*.pyo
-
-# Datos que genera la app (memoria, notas, registros)
-
-# Claves y secretos (nunca subir)
+*.py[co]
 .env
 *.env
-concept_art/
-hanamari/vault/
-# Aun no existen
-resources/keys/ 
-
-
-# Recursos de prueba
-resources/models/*
-!resources/models/espeon_mint
-resources/models/espeon_mint/sprites/*
-!resources/models/espeon_mint/sprites/.gitkeep
-
-# Editor y sistema
-.vscode/
-.idea/
-Thumbs.db
-desktop.ini
-
-# Archivos comprimidos y de empaquetado
 *.zip
 *.rar
-build/
-dist/
 *.spec
+Thumbs.db
+desktop.ini
