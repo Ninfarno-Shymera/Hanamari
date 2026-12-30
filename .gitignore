@@ -9,12 +9,13 @@
 !/progress.md
 !/requirements.txt
 
-# Codigo: solo body y brain
+# Codigo
 !/hanamari/
 /hanamari/*
 !/hanamari/__init__.py
 !/hanamari/body/
 !/hanamari/brain/
+!/hanamari/panel/
 
 # Recursos: solo iconos, fuentes y el modelo de prueba
 !/resources/

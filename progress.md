@@ -1,6 +1,6 @@
 # Hanamari — Progreso
 
-**Version actual: 0.058.2** · Ultima version cerrada: 0.057
+**Version actual: 0.058.5** · Ultima version cerrada: 0.057
 **Rama:** `main`
 **Modelo de prueba:** Espeon Mint shimeji by Cachomon *(temporal)*
 Link: [Shimeji Espeon Alter](https://cachomon.com/shimeji.php?g=1&m=0&a=0&t=0&id=369)
@@ -29,9 +29,44 @@ Leyenda: `[~]` aplicado, sin probar en Windows · `[x]` comprobado
   `behaviors.json`
 - [x] Estados forzados por la fisica (DRAGGED, FALLING, BOUNCING)
 
+### panel
+- [x] Ventana principal con barra lateral desplegable (`panel/window.py`)
+- [x] Galeria de documentos con portada y lista de recientes
+  (`panel/gallery.py`)
+- [~] Editor de texto provisional, en su propia ventana
+  (`panel/editor.py`)
+
 ### Resto
 - [x] Un modelo = una carpeta (`model.json` + `behaviors.json` +
   `sprites/`)
+
+---
+
+## v0.058.5 — Panel: ventana, galeria y editor (pieza aislada)
+
+Aun no conectado en `main.py`. La galeria y el editor usan un modulo de
+cifrado que no esta publicado, asi que el panel no funciona en un clon.
+
+### Funciona `[x]`
+- Barra lateral que se oculta entera y deja solo un boton. Cada apartado
+  tiene su pagina, su boton y su propio panel en la barra.
+- Tarjetas con portada y titulo que se acomodan al ancho de la ventana.
+- Lista con los ultimos 6 documentos modificados.
+- Un documento ilegible se muestra desactivado, sin afectar a los demas.
+
+### Aplicado `[~]`
+- Autoguardado al dejar de escribir, con Ctrl+S y al cerrar. Si no se
+  puede guardar, avisa antes de cerrar.
+- Una sola ventana por documento.
+
+---
+
+## v0.058.4 — Cierre al arrancar
+
+### 1. La app se cerraba al arrancar, sin mensaje de error `[x]`
+- **Causa:** `main.py` llamaba a `QFontDatabase` antes de crear
+  `QApplication`.
+- **Correccion:** cargar la fuente despues de crear `QApplication`.
 
 ---
 

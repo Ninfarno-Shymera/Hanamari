@@ -8,6 +8,7 @@ Mascota virtual de escritorio hecha con Python y PyQt6.
 - Icono en la bandeja del sistema para mostrarla u ocultarla.
 - Chat como pieza independiente: panel lateral con burbujas, que entra y sale con animacion.
 - Menu de rombos como pieza independiente, con efectos.
+- Panel de escritorio (en desarrollo): galeria de documentos con portadas y editor con autoguardado. Usa un modulo de cifrado privado, asi que no funciona en un clon.
 
 ## Ejecutar
 
@@ -35,6 +36,7 @@ Los sprites no se incluyen en el repositorio. El modelo de prueba (Espeon Mint, 
 main.py              punto de entrada
 hanamari/body/       lo que se ve y se toca (sprite, animacion, movimiento, chat, menu)
 hanamari/brain/      lo que decide (comportamientos)
+hanamari/panel/      ventana principal
 resources/models/    un modelo por carpeta: model.json, behaviors.json, sprites/
 resources/icons/     iconos
 dev/                 pruebas de piezas aisladas

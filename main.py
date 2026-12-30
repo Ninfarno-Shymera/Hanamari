@@ -9,14 +9,14 @@ from hanamari.brain.driver import Driver
 from PyQt6.QtGui import QFontDatabase
 
 MODEL_RUTE = "resources/models/espeon_mint"
-ICON_RUTE = "resources/icons/inbox.png"
+ICON_RUTE = "resources/icons/logo.png"
 SIZE = 128
 POSITION = "center"
 
-QFontDatabase.addApplicationFont("resources/fonts/ktly.ttf")
-
 app = QApplication(sys.argv)
-app.setQuitOnLastWindowClosed(False) #Impide que se cierre la app al cerrar la ventana principal
+app.setQuitOnLastWindowClosed(False)
+
+QFontDatabase.addApplicationFont("resources/fonts/ktly.ttf")
 
 # Sprites
 sprite = Sprite()
