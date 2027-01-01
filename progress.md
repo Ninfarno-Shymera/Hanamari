@@ -33,8 +33,8 @@ Leyenda: `[~]` aplicado, sin probar en Windows · `[x]` comprobado
 - [x] Ventana principal con barra lateral desplegable (`panel/window.py`)
 - [x] Galeria de documentos con portada y lista de recientes
   (`panel/gallery.py`)
-- [~] Editor de texto provisional, en su propia ventana
-  (`panel/editor.py`)
+- [x] Editor de texto enriquecido con TipTap, en su propia ventana
+  (`panel/editor.py`, `panel/view.py` y `panel/web/`)
 
 ### Resto
 - [x] Un modelo = una carpeta (`model.json` + `behaviors.json` +
@@ -54,10 +54,29 @@ cifrado que no esta publicado, asi que el panel no funciona en un clon.
 - Lista con los ultimos 6 documentos modificados.
 - Un documento ilegible se muestra desactivado, sin afectar a los demas.
 
+- Autoguardado al dejar de escribir y al cerrar.
+- Editor con TipTap dentro de Qt, sin conexion a internet. Hoja negra y
+  barra con estilo, fuente, tamano, color, alineacion y listas.
+- Enlaces escritos como `[texto](enlace)`; se abren con Ctrl+clic.
+- Interlineado y sangria de primera linea (Tab).
+
 ### Aplicado `[~]`
-- Autoguardado al dejar de escribir, con Ctrl+S y al cerrar. Si no se
-  puede guardar, avisa antes de cerrar.
+- Si no se puede guardar, avisa antes de cerrar.
 - Una sola ventana por documento.
+
+### Errores
+1. Se perdian las ultimas teclas al cerrar justo despues de escribir `[x]`
+   - **Causa:** la pagina es otro proceso y su texto tarda en llegar.
+   - **Correccion:** esperar 150 ms antes de guardar y cerrar.
+2. Quedaba un hueco debajo de la hoja `[x]`
+   - **Causa:** el texto no tomaba el espacio libre de la ventana.
+   - **Correccion:** `layout.addWidget(self.text, 1)`.
+3. Tab salta al titulo y a la barra en vez de poner sangria, tambien en
+   las listas; el interlineado no se aplica `[x]`
+   - **Causa:** `ParagraphFormat` se importaba, pero no estaba en
+     `extensions` de `editor.js`.
+   - **Correccion:** agregarlo a la lista.
+4. El simbolo `+` de la galeria no esta centrado en su circulo (pendiente).
 
 ---
 

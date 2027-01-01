@@ -1,0 +1,62 @@
+:root {
+  --around: #12161c;
+  --sheet: #000000;
+  --text: #dfe8f0;
+  --title: #baeefb;
+  --accent: #70a3cd;
+  --button: #1d2530;
+  --line: #34404f;
+  --selection: #2c5475;
+}
+
+/* The window: the toolbar stays on top, only the document scrolls */
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--around); color: var(--text); }
+main { flex: 1; min-height: 0; display: flex; }
+#editor { flex: 1; overflow-y: auto; }
+::selection { background: var(--selection); }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 5px; }
+
+/* The toolbar */
+#toolbar { box-sizing: border-box; width: 100%; margin: 0 0 10px; padding: 4px; display: flex; flex-wrap: wrap; justify-content: center; background: var(--button); border-radius: 10px; }
+#toolbar > div { display: flex; gap: 2px; padding: 0 5px; }
+#toolbar > div + div { border-left: 1px solid var(--line); }
+#toolbar button, #toolbar select, #toolbar input { height: 30px; border: none; border-radius: 6px; background: transparent; color: var(--text); font: 14px "Segoe UI", sans-serif; outline: none; }
+#toolbar button { width: 28px; padding: 0; }
+#toolbar input { width: 32px; padding: 0; text-align: center; box-shadow: inset 0 0 0 1px var(--line); }
+#toolbar span { position: relative; display: flex; }
+#toolbar select { padding: 0 4px; }
+#toolbar option { background: var(--button); }
+#toolbar button:hover, #toolbar select:hover { background: var(--line); }
+#toolbar button.active { background: var(--accent); color: var(--sheet); }
+#toolbar svg { width: 16px; height: 16px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.6; }
+/* The colors: a small panel under its button */
+#toolbar .palette { position: absolute; top: 36px; left: -60px; z-index: 1; display: grid; grid-template-columns: repeat(5, 24px); gap: 6px; padding: 10px; background: var(--button); border: 1px solid var(--line); border-radius: 8px; }
+#toolbar .palette[hidden] { display: none; }
+#toolbar .palette button { width: 24px; height: 24px; border-radius: 50%; }
+
+/* The tabs: a list on the left */
+#tabs { box-sizing: border-box; width: 190px; margin-right: 10px; padding: 8px; overflow-y: auto; background: var(--button); border-radius: 10px; font: 13px "Segoe UI", sans-serif; }
+#tabs[hidden] { display: none; }
+#tabs .head, #tabs .tab { position: relative; display: flex; align-items: center; border-radius: 6px; }
+#tabs .head { justify-content: space-between; padding: 0 0 6px 8px; color: var(--accent); }
+#tabs button { height: 30px; min-width: 26px; padding: 0; border: none; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+#tabs .name { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#tabs input { flex: 1; min-width: 0; height: 24px; margin: 3px; border: 1px solid var(--accent); border-radius: 4px; background: var(--sheet); color: var(--text); font: inherit; outline: none; }
+#tabs .tab:hover, #tabs button:hover { background: var(--line); }
+#tabs .tab.active { background: var(--selection); }
+#tabs .menu { position: absolute; top: 30px; right: 0; z-index: 1; display: flex; flex-direction: column; padding: 4px; background: var(--around); border: 1px solid var(--line); border-radius: 8px; }
+#tabs .menu button { padding: 0 12px; text-align: left; }
+
+/* The sheet */
+.tiptap { box-sizing: border-box; max-width: 816px; min-height: 100%; margin: 0 auto; padding: 64px 72px; background: var(--sheet); outline: none; font: 12pt/1.38 "Times New Roman", serif; }
+.tiptap > :first-child { margin-top: 0; }
+.tiptap p { margin: 0 0 10pt; }
+.tiptap h1, .tiptap h2, .tiptap h3 { margin: 16pt 0 8pt; color: var(--title); }
+.tiptap h1 { font-size: 20pt; }
+.tiptap h2 { font-size: 16pt; }
+.tiptap h3 { font-size: 14pt; }
+.tiptap ul, .tiptap ol { margin: 0 0 10pt; padding-left: 28px; }
+.tiptap li p { margin: 0 0 4pt; }
+.tiptap a { color: var(--accent); }
+.tiptap blockquote { margin-left: 0; padding-left: 16px; border-left: 3px solid var(--accent); }

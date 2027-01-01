@@ -1,20 +1,22 @@
 from cryptography.exceptions import InvalidTag
-from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEventLoop, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
-from PyQt6.QtWidgets import QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMessageBox, QVBoxLayout, QWidget
 
+from hanamari.panel.view import EditorView
 from hanamari.panel.window import ICON
 from hanamari.vault.library import Library
+from hanamari.panel.words import WordCount, alwaysShown, amount
 
-SIZE = (760, 640)
+SIZE = (960, 700)
 MARGIN = 24
 SAVE_DELAY = 1000           # Pause without typing before saving (ms)
 ERRORS = (InvalidTag, OSError, ValueError)      # What can fail with a document
+LAST_KEYS = 150             # Wait before closing: the page sends the last keys (ms)
 
 STYLE = """
-Editor { background: #2b2b30; }
+Editor { background: #12161c; }
 QLineEdit { background: transparent; color: #eeeeee; border: none; font-size: 22px; font-weight: bold; }
-QPlainTextEdit { background: transparent; color: #eeeeee; border: none; font-size: 15px; }
 QLabel { color: #9a9aa5; font-size: 12px; }
 """
 
@@ -38,24 +40,35 @@ class Editor(QWidget):
         title, body = library.read(path)
         self.title = QLineEdit(title)
         self.title.setPlaceholderText("Untitled")
-        self.text = QPlainTextEdit(body)
+        self.text = EditorView(body)
         self.status = QLabel("Saved")
-        self.status.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.words = QLabel()
+        self.words.setVisible(alwaysShown())
+        self.wordCount = WordCount(self)
         self.setWindowTitle(title or "Untitled")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
         layout.addWidget(self.title)
-        layout.addWidget(self.text)
-        layout.addWidget(self.status)
+        layout.addWidget(self.title)
+        layout.addWidget(self.text, 1)
+        bottom = QHBoxLayout()
+        bottom.addWidget(self.words)
+        bottom.addStretch()   
+        bottom.addWidget(self.status)
+        layout.addLayout(bottom)
 
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setInterval(SAVE_DELAY)
         self.timer.timeout.connect(self.save)
         self.title.textChanged.connect(self._changed)
-        self.text.textChanged.connect(self._changed)
+        self.text.bridge.changed.connect(self._changed)
+        self.text.bridge.counted.connect(self._showWords)
+        self.wordCount.alwaysChanged.connect(self.words.setVisible)
         QShortcut(QKeySequence.StandardKey.Save, self, self.save)
+        QShortcut(QKeySequence("Ctrl+Shift+C"), self, self.wordCount.reveal)
+        self.text.setFocus()
 
     def save(self) -> bool:
         """Save the changes. False means that they could not be saved."""
@@ -63,7 +76,7 @@ class Editor(QWidget):
         if not self.pending:
             return True
         try:
-            self.library.write(self.path, self.title.text(), self.text.toPlainText())
+            self.library.write(self.path, self.title.text(), self.text.bridge.content)
         except ERRORS:
             self.status.setText("Not saved")
             return False
@@ -74,6 +87,7 @@ class Editor(QWidget):
 
     def closeEvent(self, event) -> None:
         """Save before closing. If it fails, the user decides."""
+        self._waitLastKeys()
         if self.save() or self._discard():
             self.closed.emit()
             event.accept()
@@ -85,7 +99,18 @@ class Editor(QWidget):
         self.status.setText("Saving...")
         self.setWindowTitle(self.title.text() or "Untitled")
         self.timer.start()                   # every key starts the count again
+    
+    def _showWords(self, total: list, selected: list) -> None:
+        self.wordCount.setNumbers(total, selected)
+        self.words.setText(f"Words: {amount(total[0], selected[0])}")
+        self.words.setVisible(alwaysShown())    
 
+    def _waitLastKeys(self) -> None:
+        """The page works on its own: give it time to send what was just typed."""
+        loop = QEventLoop()
+        QTimer.singleShot(LAST_KEYS, loop.quit)
+        loop.exec(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+        
     def _discard(self) -> bool:
         """Ask whether to close and lose the changes."""
         buttons = QMessageBox.StandardButton

@@ -40,3 +40,4 @@ __pycache__/
 *.spec
 Thumbs.db
 desktop.ini
+node_modules/
