@@ -1,6 +1,6 @@
 # Hanamari — Progreso
 
-**Version actual: 0.058.5** · Ultima version cerrada: 0.057
+**Version actual: 0.058.6** · Ultima version cerrada: 0.057
 **Rama:** `main`
 **Modelo de prueba:** Espeon Mint shimeji by Cachomon *(temporal)*
 Link: [Shimeji Espeon Alter](https://cachomon.com/shimeji.php?g=1&m=0&a=0&t=0&id=369)
@@ -42,6 +42,19 @@ Leyenda: `[~]` aplicado, sin probar en Windows · `[x]` comprobado
 
 ---
 
+## v0.058.6 — Editor: subpestanas, buscador, espaciado y menus
+
+### Funciona `[x]`
+- Subpestanas (hasta 3 niveles), y pestanas que se ordenan o se anidan al
+  arrastrarlas.
+- Buscar y reemplazar (Ctrl+F): una o todas, con opcion de palabra
+  completa.
+- Espacio antes y despues del parrafo, y valores de espaciado propios.
+- Menus File y View que se pueden ocultar (Ctrl+Shift+F) sin perder los
+  atajos. Incluyen documento nuevo, copia con otro titulo y galeria.
+
+---
+
 ## v0.058.5 — Panel: ventana, galeria y editor (pieza aislada)
 
 Aun no conectado en `main.py`. La galeria y el editor usan un modulo de
@@ -59,6 +72,9 @@ cifrado que no esta publicado, asi que el panel no funciona en un clon.
   barra con estilo, fuente, tamano, color, alineacion y listas.
 - Enlaces escritos como `[texto](enlace)`; se abren con Ctrl+clic.
 - Interlineado y sangria de primera linea (Tab).
+- Recuento de palabras y caracteres (Ctrl+Shift+C), con opcion de verlo
+  mientras se escribe.
+- Pestanas dentro de cada documento: crear, renombrar, mover y eliminar.
 
 ### Aplicado `[~]`
 - Si no se puede guardar, avisa antes de cerrar.

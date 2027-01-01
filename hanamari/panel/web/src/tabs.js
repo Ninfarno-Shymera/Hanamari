@@ -1,15 +1,34 @@
 import { EditorState, Selection } from "@tiptap/pm/state"
 
 import { newButton } from "./controls.js"
+import { enableDrag } from "./drag.js"
 
 const ICON = `<svg viewBox="0 0 16 16"><path d="M1 3h14M1 8h14M1 13h14"/></svg>`
 
-// The list of tabs of a document. file is { tabs: [{ name, content }] }
+const MAX_DEPTH = 3                  // tab, subtab and one more, like Docs
+
+// The tabs of a document. file is { tabs: [{ name, content, tabs }] }: a tab can have its own
 export function startTabs(panel, toolbar, editor, file, save) {
   const { schema, plugins } = editor.state
   const states = new Map()           // tab -> its text, its cursor and its own Ctrl+Z
+  const closed = new Set()           // tabs that hide their subtabs
+  const rows = new Map()             // tab -> what is seen of it
   let current = null
 
+  // ---- The tree ----
+
+  // Every tab in order, with the list where it lives
+  function* walk(list = file.tabs, depth = 0, parent = null) {
+    for (const tab of list) {
+      yield { tab, list, depth, parent }
+      yield* walk(tab.tabs ?? [], depth + 1, tab)
+    }
+  }
+
+  const place = (tab) => [...walk()].find((one) => one.tab === tab)
+  const family = (tab) => [tab, ...[...walk(tab.tabs ?? [])].map((one) => one.tab)]      // with its subtabs
+  const levels = (tab) => 1 + Math.max(0, ...(tab.tabs ?? []).map(levels))
+  
   // ---- The text of each tab ----
 
   function newState(content) {
@@ -35,28 +54,83 @@ export function startTabs(panel, toolbar, editor, file, save) {
 
   // ---- What can be done with them ----
 
-  function add() {
-    const tab = { name: `Tab ${file.tabs.length + 1}`, content: "" }
+  function add(parent = null) {
+    const tab = { name: `Tab ${[...walk()].length + 1}`, content: "" }
     states.set(tab, newState(""))
-    file.tabs.push(tab)
+    putInside(tab, parent)
     show(tab)
     draw()
     save()
   }
 
+  // At the end of another tab, or of the document
+  function putInside(tab, parent) {
+    if (!parent) return file.tabs.push(tab)
+    parent.tabs ??= []
+    parent.tabs.push(tab)
+    closed.delete(parent)
+  }
+
   function move(tab, step) {
-    const from = file.tabs.indexOf(tab)
-    file.tabs.splice(from, 1)
-    file.tabs.splice(from + step, 0, tab)
+    const { list } = place(tab)
+    const from = list.indexOf(tab)
+    list.splice(from, 1)
+    list.splice(from + step, 0, tab)
+    draw()
+    save()
+  }
+
+  // Into the tab above
+  function moveInside(tab) {
+    const { list } = place(tab)
+    const from = list.indexOf(tab)
+    list.splice(from, 1)
+    putInside(tab, list[from - 1])
+    draw()
+    save()
+  }
+
+  // Right after the tab that had it
+  function moveOutside(tab) {
+    const { list, parent } = place(tab)
+    const outside = place(parent).list
+    list.splice(list.indexOf(tab), 1)
+    outside.splice(outside.indexOf(parent) + 1, 0, tab)
+    draw()
+    save()
+  }
+
+  // While dragging: the edges of a row are before and after it, and the middle is inside
+  function landing(tab, target, part) {
+    if (family(tab).includes(target)) return ""          // never inside itself
+    const open = target.tabs?.length && !closed.has(target)
+    const where = part < 0.3 ? "before" : part > 0.7 && !open ? "after" : "inside"
+    const depth = place(target).depth + (where === "inside" ? 1 : 0)
+    return depth + levels(tab) <= MAX_DEPTH ? where : ""
+  }
+
+  function drop(tab, target, where) {
+    const { list } = place(tab)
+    list.splice(list.indexOf(tab), 1)
+    if (where === "inside") putInside(tab, target)
+    else {
+      const goal = place(target).list
+      goal.splice(goal.indexOf(target) + (where === "after" ? 1 : 0), 0, tab)
+    }
     draw()
     save()
   }
 
   function remove(tab) {
-    const index = file.tabs.indexOf(tab)
-    file.tabs.splice(index, 1)
-    if (tab === current) show(file.tabs[Math.max(index - 1, 0)])
-    states.delete(tab)
+    const { list } = place(tab)
+    const before = [...walk()].map((one) => one.tab)
+    const gone = family(tab)
+    list.splice(list.indexOf(tab), 1)
+    if (gone.includes(current)) {
+      const above = before[before.indexOf(tab) - 1]
+      show(above ?? file.tabs[0])
+    }
+    gone.forEach((one) => states.delete(one))
     draw()
     save()
   }
@@ -90,56 +164,80 @@ export function startTabs(panel, toolbar, editor, file, save) {
     panel.querySelector(".menu")?.remove()
   }
 
-  function openMenu(tab, row, label) {
+  function openMenu(tab) {
     closeMenu()
-    const index = file.tabs.indexOf(tab)
+    const { list, depth, parent } = place(tab)
+    const index = list.indexOf(tab)
     const menu = document.createElement("div")
     menu.className = "menu"
     const option = (text, run) => menu.append(newButton(text, () => { closeMenu(); run() }))
 
-    option("Rename", () => rename(tab, label))
+    option("Rename", () => rename(tab, rows.get(tab).querySelector(".name")))
+    if (depth + 1 < MAX_DEPTH) option("Add subtab", () => add(tab))
     if (index > 0) option("Move up", () => move(tab, -1))
-    if (index < file.tabs.length - 1) option("Move down", () => move(tab, 1))
-    if (file.tabs.length > 1) {
-      const button = newButton("Delete", () => {
-        button.textContent = "Delete forever?"           // the second click deletes it
+    if (index < list.length - 1) option("Move down", () => move(tab, 1))
+    if (index > 0 && depth + levels(tab) < MAX_DEPTH) option("Move inside", () => moveInside(tab))
+    if (parent) option("Move outside", () => moveOutside(tab))
+
+    const subtabs = family(tab).length - 1
+    if (subtabs + 1 < [...walk()].length) {
+      const button = newButton("Delete", () => {         // the second click deletes it
+        button.textContent = subtabs ? `Delete with ${subtabs} inside?` : "Delete forever?"
         button.onclick = () => { closeMenu(); remove(tab) }
       })
       menu.append(button)
     }
-    row.append(menu)
+    rows.get(tab).append(menu)
   }
 
   function draw() {
     const head = document.createElement("div")
-    head.append("Tabs", newButton("+", add))
+    head.append("Tabs", newButton("+", () => add()))
     head.className = "head"
     panel.replaceChildren(head)
+    rows.clear()
+    drawList(file.tabs, 0)
+    highlight()
+  }
 
-    for (const tab of file.tabs) {
+  function drawList(list, depth) {
+    for (const tab of list) {
       const row = document.createElement("div")
       row.className = "tab"
+      row.style.paddingLeft = `${depth * 14}px`
       const label = newButton("", () => show(tab))
       label.textContent = tab.name             // as text: a name is never HTML
       label.title = tab.name
       label.className = "name"
       label.ondblclick = () => rename(tab, label)
-      row.append(label, newButton("⋮", () => openMenu(tab, row, label)))
+      row.append(buildArrow(tab), label, newButton("⋮", () => openMenu(tab)))
       panel.append(row)
+      rows.set(tab, row)
+      if (tab.tabs && !closed.has(tab)) drawList(tab.tabs, depth + 1)
     }
-    highlight()
+  }
+
+  // Shows or hides the subtabs. It takes up space even when there are none
+  function buildArrow(tab) {
+    const arrow = newButton(closed.has(tab) ? "▸" : "▾", () => {
+      closed.has(tab) ? closed.delete(tab) : closed.add(tab)
+      draw()
+    })
+    arrow.className = "arrow"
+    arrow.style.visibility = tab.tabs?.length ? "visible" : "hidden"
+    return arrow
   }
 
   function highlight() {
-    const rows = panel.querySelectorAll(".tab")
-    rows.forEach((row, index) => row.classList.toggle("active", file.tabs[index] === current))
+    for (const [tab, row] of rows) row.classList.toggle("active", tab === current)
   }
 
   document.addEventListener("mousedown", (event) => {
     if (!event.target.closest(".menu")) closeMenu()
   })
 
-  for (const tab of file.tabs) states.set(tab, newState(tab.content))
+  enableDrag(panel, rows, landing, drop)
+  for (const { tab } of walk()) states.set(tab, newState(tab.content))
   show(file.tabs[0])
   draw()
 
@@ -152,6 +250,6 @@ export function startTabs(panel, toolbar, editor, file, save) {
   toggle.title = "Tabs"
   group.append(toggle)
   toolbar.prepend(group)
-  panel.hidden = file.tabs.length === 1
+  panel.hidden = [...walk()].length === 1
   toggle.classList.toggle("active", !panel.hidden)
 }

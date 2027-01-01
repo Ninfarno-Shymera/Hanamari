@@ -8,6 +8,7 @@ import { buildToolbar } from "./toolbar.js"
 import { ParagraphFormat } from "./paragraph.js"
 import { startCounter } from "./counter.js"
 import { startTabs } from "./tabs.js"
+import { Search, startFind } from "./find.js"
 
 const page = document.querySelector("#editor")
 const toolbar = document.querySelector("#toolbar")
@@ -23,7 +24,7 @@ function openDocument(bridge, body) {
       StarterKit.configure({ link: { openOnClick: false, autolink: false, markdownLinks: true } }),
       TextAlign.configure({ types: ["paragraph", "heading"], defaultAlignment: "left" }),
       TextStyle, FontFamily, FontSize, Color,
-      ParagraphFormat,
+      ParagraphFormat, Search,
     ],
     editorProps: {
       transformPastedHTML: cleanPaste,
@@ -33,6 +34,8 @@ function openDocument(bridge, body) {
   startTabs(panel, toolbar, editor, file, () => bridge.change(JSON.stringify(file)))
   buildToolbar(toolbar, editor)
   startCounter(editor, bridge)
+  const openFind = startFind(document.querySelector("main"), editor)
+  bridge.findRequested.connect(openFind)
 }
 
 function openLink(bridge, event) {

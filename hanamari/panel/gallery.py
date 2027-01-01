@@ -1,6 +1,6 @@
 from cryptography.exceptions import InvalidTag
 from PyQt6.QtCore import QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QImage, QKeySequence, QPainter, QPainterPath, QPixmap, QShortcut
 from PyQt6.QtWidgets import QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout, QWidget
 
 from hanamari.vault.library import Library
@@ -55,6 +55,7 @@ class Gallery(QWidget):
         self.add = QPushButton("+", self, objectName="add")
         self.add.setFixedSize(ADD_SIZE, ADD_SIZE)
         self.add.clicked.connect(self._create)
+        QShortcut(QKeySequence("Ctrl+N"), self, self._create)
 
         self.recentPanel = self._buildRecent()
         self.refresh()

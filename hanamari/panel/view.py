@@ -18,7 +18,6 @@ class Offline(QWebEngineUrlRequestInterceptor):
     def interceptRequest(self, info) -> None:
         info.block(info.requestUrl().scheme() not in ALLOWED)
 
-
 class EditorPage(QWebEnginePage):
     """A page that never leaves the editor."""
 
@@ -30,6 +29,7 @@ class Bridge(QObject):
 
     changed = pyqtSignal()
     counted = pyqtSignal(list, list) 
+    findRequested = pyqtSignal()
 
     def __init__(self, content: str, parent=None):
         super().__init__(parent)

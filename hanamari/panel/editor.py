@@ -1,10 +1,12 @@
 from cryptography.exceptions import InvalidTag
 from PyQt6.QtCore import QEventLoop, QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMessageBox, QVBoxLayout, QWidget
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
+from hanamari.panel.menus import Menus
+from hanamari.panel.panels import TitlePanel
 from hanamari.panel.view import EditorView
-from hanamari.panel.window import ICON
+from hanamari.panel.window import ICON, bringToFront
 from hanamari.vault.library import Library
 from hanamari.panel.words import WordCount, alwaysShown, amount
 
@@ -18,6 +20,8 @@ STYLE = """
 Editor { background: #12161c; }
 QLineEdit { background: transparent; color: #eeeeee; border: none; font-size: 22px; font-weight: bold; }
 QLabel { color: #9a9aa5; font-size: 12px; }
+#hide { background: transparent; color: #70a3cd; border: none; border-radius: 6px; padding: 0 10px 4px; font-size: 22px; }
+#hide:hover { background: #34404f; }
 """
 
 class Editor(QWidget):
@@ -25,6 +29,9 @@ class Editor(QWidget):
 
     saved = pyqtSignal()
     closed = pyqtSignal()
+    newRequested = pyqtSignal()
+    copyRequested = pyqtSignal(str)
+    galleryRequested = pyqtSignal()
 
     def __init__(self, library: Library, path):
         super().__init__()
@@ -45,12 +52,22 @@ class Editor(QWidget):
         self.words = QLabel()
         self.words.setVisible(alwaysShown())
         self.wordCount = WordCount(self)
+        self.copyPanel = TitlePanel(self, "Title of the copy", "Make a copy")
+        self.copyPanel.chosen.connect(self.copyRequested) 
         self.setWindowTitle(title or "Untitled")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
-        layout.addWidget(self.title)
-        layout.addWidget(self.title)
+        self._buildMenus()
+        hide = QPushButton("▾", objectName="hide")
+        hide.setToolTip("Menus (Ctrl+Shift+F)")
+        hide.setFocusPolicy(Qt.FocusPolicy.NoFocus)      # the text keeps the focus
+        hide.clicked.connect(self.menus.toggle)
+        top = QHBoxLayout()
+        top.addWidget(self.title)
+        top.addWidget(hide)
+        layout.addWidget(self.menus)
+        layout.addLayout(top)
         layout.addWidget(self.text, 1)
         bottom = QHBoxLayout()
         bottom.addWidget(self.words)
@@ -66,8 +83,6 @@ class Editor(QWidget):
         self.text.bridge.changed.connect(self._changed)
         self.text.bridge.counted.connect(self._showWords)
         self.wordCount.alwaysChanged.connect(self.words.setVisible)
-        QShortcut(QKeySequence.StandardKey.Save, self, self.save)
-        QShortcut(QKeySequence("Ctrl+Shift+C"), self, self.wordCount.reveal)
         self.text.setFocus()
 
     def save(self) -> bool:
@@ -93,6 +108,30 @@ class Editor(QWidget):
             event.accept()
         else:
             event.ignore()
+
+    def _buildMenus(self) -> None:
+        self.menus = Menus(self)
+        self.menus.add("File", [
+            ("New", "Ctrl+N", self.newRequested.emit),
+            ("Open gallery", "Ctrl+O", self.galleryRequested.emit),
+            ("Make a copy", "", self._askCopy),
+            None,
+            ("Save", "Ctrl+S", self.save),
+            ("Close", "Ctrl+W", self.close),
+        ])
+        self.menus.add("View", [
+            ("Find and replace", "Ctrl+F", self._find),
+            ("Word count", "Ctrl+Shift+C", self.wordCount.reveal),
+            None,
+            ("Hide menus", "Ctrl+Shift+F", self.menus.toggle),
+        ])
+
+    def _askCopy(self) -> None:
+        self.copyPanel.ask(f"Copy of {self.title.text() or 'Untitled'}")
+
+    def _find(self) -> None:
+        self.text.setFocus()
+        self.text.bridge.findRequested.emit()
 
     def _changed(self) -> None:
         self.pending = True
@@ -121,6 +160,7 @@ class Editors(QObject):
     """The open editors: only one window for each document."""
 
     saved = pyqtSignal()
+    galleryRequested = pyqtSignal()
 
     def __init__(self, library: Library):
         super().__init__()
@@ -133,13 +173,35 @@ class Editors(QObject):
             try:
                 editor = Editor(self.library, path)
             except ERRORS:
-                QMessageBox.warning(None, "Hanamari", "This document cannot be opened.")
-                return
+                return self._warn("This document cannot be opened.")
             editor.saved.connect(self.saved)
             editor.closed.connect(lambda: self.windows.pop(path))
+            editor.newRequested.connect(self.new)
+            editor.copyRequested.connect(lambda title: self.copy(path, title))
+            editor.galleryRequested.connect(self.galleryRequested)
             self.windows[path] = editor
-        window = self.windows[path]
-        window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
-        window.show()
-        window.raise_()
-        window.activateWindow()
+        bringToFront(self.windows[path])
+
+    def new(self, title: str = "", body: str = "", cover: bytes = b"") -> None:
+        """Create a document and open it. Without anything, it starts empty."""
+        try:
+            path = self.library.create()
+            self.library.write(path, title, body, cover)
+        except ERRORS:
+            return self._warn("The document could not be created.")
+        self.saved.emit()
+        self.open(path)
+
+    def copy(self, path, title: str) -> None:
+        """Create another document with the same text and cover."""
+        if not self.windows[path].save():
+            return                               # the editor already says "Not saved"
+        try:
+            body = self.library.read(path)[1]
+            cover = self.library.cover(path)
+        except ERRORS:
+            return self._warn("This document could not be copied.")
+        self.new(title, body, cover)
+        
+    def _warn(self, text: str) -> None:
+        QMessageBox.warning(None, "Hanamari", text)

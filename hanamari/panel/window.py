@@ -23,6 +23,13 @@ QLabel { color: #eeeeee; }
 #section:checked { background: #70a3cd; color: #1e1e22; font-weight: bold; }
 """
 
+def bringToFront(window: QWidget) -> None:
+    """Show a window over the others, even if it was minimized or closed."""
+    window.setWindowState(window.windowState() & ~Qt.WindowState.WindowMinimized)
+    window.show()
+    window.raise_()
+    window.activateWindow()
+    
 class MainWindow(QWidget):
     """The program window"""
 

@@ -11,7 +11,7 @@
 
 /* The window: the toolbar stays on top, only the document scrolls */
 body { margin: 0; height: 100vh; display: flex; flex-direction: column; background: var(--around); color: var(--text); }
-main { flex: 1; min-height: 0; display: flex; }
+main { position: relative; flex: 1; min-height: 0; display: flex; }
 #editor { flex: 1; overflow-y: auto; }
 ::selection { background: var(--selection); }
 ::-webkit-scrollbar { width: 10px; }
@@ -34,19 +34,44 @@ main { flex: 1; min-height: 0; display: flex; }
 #toolbar .palette { position: absolute; top: 36px; left: -60px; z-index: 1; display: grid; grid-template-columns: repeat(5, 24px); gap: 6px; padding: 10px; background: var(--button); border: 1px solid var(--line); border-radius: 8px; }
 #toolbar .palette[hidden] { display: none; }
 #toolbar .palette button { width: 24px; height: 24px; border-radius: 50%; }
+/* The spacing menu */
+#toolbar .spacing { position: absolute; top: 36px; right: 0; z-index: 2; display: flex; flex-direction: column; width: 200px; padding: 6px; background: var(--button); border: 1px solid var(--line); border-radius: 8px; font: 14px "Segoe UI", sans-serif; }
+#toolbar .spacing[hidden] { display: none; }
+#toolbar span > button:has(+ .spacing) { width: auto; padding: 0 8px; }
+#toolbar .spacing button { width: 100%; padding: 0 8px 0 28px; text-align: left; }
+#toolbar .spacing .checked { background: var(--selection); }
+#toolbar .spacing hr { width: 100%; margin: 6px 0; border: none; border-top: 1px solid var(--line); }
+#toolbar .spacing label { display: flex; align-items: center; justify-content: space-between; padding: 2px 8px 2px 28px; }
+#toolbar .spacing input { width: 48px; }
 
 /* The tabs: a list on the left */
-#tabs { box-sizing: border-box; width: 190px; margin-right: 10px; padding: 8px; overflow-y: auto; background: var(--button); border-radius: 10px; font: 13px "Segoe UI", sans-serif; }
+#tabs { box-sizing: border-box; width: 210px; margin-right: 10px; padding: 8px; overflow-y: auto; background: var(--button); border-radius: 10px; font: 13px "Segoe UI", sans-serif; }
 #tabs[hidden] { display: none; }
 #tabs .head, #tabs .tab { position: relative; display: flex; align-items: center; border-radius: 6px; }
 #tabs .head { justify-content: space-between; padding: 0 0 6px 8px; color: var(--accent); }
 #tabs button { height: 30px; min-width: 26px; padding: 0; border: none; border-radius: 6px; background: transparent; color: inherit; font: inherit; }
-#tabs .name { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+#tabs .arrow { min-width: 18px; font-size: 11px; }
+#tabs .name { flex: 1; min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
 #tabs input { flex: 1; min-width: 0; height: 24px; margin: 3px; border: 1px solid var(--accent); border-radius: 4px; background: var(--sheet); color: var(--text); font: inherit; outline: none; }
 #tabs .tab:hover, #tabs button:hover { background: var(--line); }
 #tabs .tab.active { background: var(--selection); }
+#tabs .tab.before { box-shadow: inset 0 2px var(--title); }
+#tabs .tab.after { box-shadow: inset 0 -2px var(--title); }
+#tabs .tab.inside { box-shadow: inset 0 0 0 2px var(--title); }
 #tabs .menu { position: absolute; top: 30px; right: 0; z-index: 1; display: flex; flex-direction: column; padding: 4px; background: var(--around); border: 1px solid var(--line); border-radius: 8px; }
 #tabs .menu button { padding: 0 12px; text-align: left; }
+
+/* The search: a small panel over the sheet */
+#find { position: absolute; top: 10px; right: 20px; z-index: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--button); border: 1px solid var(--line); border-radius: 10px; font: 13px "Segoe UI", sans-serif; }
+#find[hidden] { display: none; }
+#find div, #find label { display: flex; align-items: center; gap: 4px; }
+#find div input { width: 170px; height: 26px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); color: var(--text); font: inherit; outline: none; }
+#find div input:focus { border-color: var(--accent); }
+#find span { min-width: 70px; text-align: center; color: var(--accent); }
+#find button { height: 26px; min-width: 26px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; color: var(--text); font: inherit; }
+#find button:hover { background: var(--line); }
+.ProseMirror-search-match { background: var(--selection); }
+.ProseMirror-active-search-match { background: var(--title); color: var(--sheet); }
 
 /* The sheet */
 .tiptap { box-sizing: border-box; max-width: 816px; min-height: 100%; margin: 0 auto; padding: 64px 72px; background: var(--sheet); outline: none; font: 12pt/1.38 "Times New Roman", serif; }

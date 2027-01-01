@@ -17,6 +17,17 @@ export const ParagraphFormat = Extension.create({
           parseHTML: (element) => readSpacing(element.style.lineHeight),
           renderHTML: ({ spacing }) => spacing ? { style: `line-height: ${spacing * SINGLE}` } : {},
         },
+        before: {
+          default: null,
+          parseHTML: ({ style }) => readPoints(style.paddingTop) || readPoints(style.marginTop),
+          // Padding, because the browser joins the margins of two paragraphs
+          renderHTML: ({ before }) => before === null ? {} : { style: `margin-top: 0pt; padding-top: ${before}pt` },
+        },
+        after: {
+          default: null,
+          parseHTML: ({ style }) => readPoints(style.marginBottom),
+          renderHTML: ({ after }) => after === null ? {} : { style: `margin-bottom: ${after}pt` },
+        },
         indent: {
           default: false,
           keepOnSplit: false,        // Enter starts a paragraph without it
@@ -36,7 +47,7 @@ export const ParagraphFormat = Extension.create({
     const change = (attributes) => ({ commands }) =>
       TYPES.map((type) => commands.updateAttributes(type, attributes)).some(Boolean)
     return {
-      setSpacing: (spacing) => change({ spacing }),
+      setSpacing: (values) => change(values), 
       setIndent: (indent) => change({ indent }),
       toggleIndent: () => ({ editor, commands }) => commands.setIndent(!editor.isActive({ indent: true })),
     }
@@ -62,6 +73,11 @@ export const ParagraphFormat = Extension.create({
     }
   },
 })
+
+// Only points, as Docs and Word write them
+function readPoints(size) {
+  return size.endsWith("pt") ? parseFloat(size) : null
+}
 
 // Only plain numbers: "1.38" is 1.15 in Docs
 function readSpacing(height) {
