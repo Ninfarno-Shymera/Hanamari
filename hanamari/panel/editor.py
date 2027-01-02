@@ -9,6 +9,7 @@ from hanamari.panel.view import EditorView
 from hanamari.panel.window import ICON, bringToFront
 from hanamari.vault.library import Library
 from hanamari.panel.words import WordCount, alwaysShown, amount
+from hanamari.panel.export import DownloadPanel, askPath
 
 SIZE = (960, 700)
 MARGIN = 24
@@ -51,9 +52,13 @@ class Editor(QWidget):
         self.status = QLabel("Saved")
         self.words = QLabel()
         self.words.setVisible(alwaysShown())
+        self.reading = QLabel("Reading (Ctrl+Shift+R to write)")
+        self.reading.hide()
         self.wordCount = WordCount(self)
         self.copyPanel = TitlePanel(self, "Title of the copy", "Make a copy")
         self.copyPanel.chosen.connect(self.copyRequested) 
+        self.downloadPanel = DownloadPanel(self)
+        self.downloadPanel.chosen.connect(self._download)
         self.setWindowTitle(title or "Untitled")
 
         layout = QVBoxLayout(self)
@@ -71,6 +76,7 @@ class Editor(QWidget):
         layout.addWidget(self.text, 1)
         bottom = QHBoxLayout()
         bottom.addWidget(self.words)
+        bottom.addWidget(self.reading)
         bottom.addStretch()   
         bottom.addWidget(self.status)
         layout.addLayout(bottom)
@@ -115,6 +121,7 @@ class Editor(QWidget):
             ("New", "Ctrl+N", self.newRequested.emit),
             ("Open gallery", "Ctrl+O", self.galleryRequested.emit),
             ("Make a copy", "", self._askCopy),
+            ("Download", "Ctrl+Shift+D", self.downloadPanel.reveal),
             None,
             ("Save", "Ctrl+S", self.save),
             ("Close", "Ctrl+W", self.close),
@@ -122,6 +129,7 @@ class Editor(QWidget):
         self.menus.add("View", [
             ("Find and replace", "Ctrl+F", self._find),
             ("Word count", "Ctrl+Shift+C", self.wordCount.reveal),
+            ("Reading mode", "Ctrl+Shift+R", self._toggleReading),
             None,
             ("Hide menus", "Ctrl+Shift+F", self.menus.toggle),
         ])
@@ -129,6 +137,29 @@ class Editor(QWidget):
     def _askCopy(self) -> None:
         self.copyPanel.ask(f"Copy of {self.title.text() or 'Untitled'}")
 
+    def _toggleReading(self) -> None:
+        reading = self.reading.isHidden()
+        self.reading.setVisible(reading)
+        self.title.setReadOnly(reading)
+        self.text.setFocus()
+        self.text.bridge.readingChanged.emit(reading)
+
+    def _download(self, allTabs: bool) -> None:
+        path = askPath(self, self.title.text())
+        if path:
+            self.status.setText("Downloading...")
+            self.text.toPdf(allTabs, lambda data: self._writeFile(path, data))
+
+    def _writeFile(self, path, data: bytes) -> None:
+        try:
+            if not data:
+                raise OSError("empty file")
+            path.write_bytes(data)
+            self.status.setText("Downloaded")
+        except OSError:
+            self.status.setText("Not downloaded")
+            QMessageBox.warning(self, "Hanamari", "The file could not be saved. Is it open in another program?")
+            
     def _find(self) -> None:
         self.text.setFocus()
         self.text.bridge.findRequested.emit()

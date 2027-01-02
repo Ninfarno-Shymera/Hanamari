@@ -102,7 +102,7 @@ export function startTabs(panel, toolbar, editor, file, save) {
 
   // While dragging: the edges of a row are before and after it, and the middle is inside
   function landing(tab, target, part) {
-    if (family(tab).includes(target)) return ""          // never inside itself
+    if (!editor.isEditable || family(tab).includes(target)) return ""          // never inside itself
     const open = target.tabs?.length && !closed.has(target)
     const where = part < 0.3 ? "before" : part > 0.7 && !open ? "after" : "inside"
     const depth = place(target).depth + (where === "inside" ? 1 : 0)
@@ -136,6 +136,7 @@ export function startTabs(panel, toolbar, editor, file, save) {
   }
 
   function rename(tab, label) {
+    if (!editor.isEditable) return             // reading mode
     const box = document.createElement("input")
     box.value = tab.name
     const finish = (name) => {
@@ -252,4 +253,7 @@ export function startTabs(panel, toolbar, editor, file, save) {
   toolbar.prepend(group)
   panel.hidden = [...walk()].length === 1
   toggle.classList.toggle("active", !panel.hidden)
+
+  // The text of every tab, or only of the open one
+  return (all) => all ? [...walk()].map((one) => one.tab.content) : [current.content]
 }

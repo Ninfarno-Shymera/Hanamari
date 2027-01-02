@@ -73,6 +73,10 @@ main { position: relative; flex: 1; min-height: 0; display: flex; }
 .ProseMirror-search-match { background: var(--selection); }
 .ProseMirror-active-search-match { background: var(--title); color: var(--sheet); }
 
+/* Reading mode: nothing that changes the document */
+#editor { outline: none; }
+.reading #toolbar, .reading #find div + div, .reading #tabs .head button, .reading #tabs .tab > button:last-child { display: none; }
+
 /* The sheet */
 .tiptap { box-sizing: border-box; max-width: 816px; min-height: 100%; margin: 0 auto; padding: 64px 72px; background: var(--sheet); outline: none; font: 12pt/1.38 "Times New Roman", serif; }
 .tiptap > :first-child { margin-top: 0; }
@@ -85,3 +89,15 @@ main { position: relative; flex: 1; min-height: 0; display: flex; }
 .tiptap li p { margin: 0 0 4pt; }
 .tiptap a { color: var(--accent); }
 .tiptap blockquote { margin-left: 0; padding-left: 16px; border-left: 3px solid var(--accent); }
+
+/* The PDF: white paper and black letters */
+#print { display: none; }
+@media print {
+  body { display: block; height: auto; background: white; }
+  #toolbar, main { display: none; }
+  #print { display: block; white-space: pre-wrap; }
+  #print .tiptap { max-width: none; min-height: 0; padding: 0; background: white; color: black; orphans: 2; widows: 2; }
+  #print .tiptap + .tiptap { break-before: page; }
+  #print h1, #print h2, #print h3 { color: black; break-after: avoid; }
+  #print p:empty::before { content: "\200b"; }
+}

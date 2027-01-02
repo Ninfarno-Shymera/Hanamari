@@ -9,6 +9,8 @@ import { ParagraphFormat } from "./paragraph.js"
 import { startCounter } from "./counter.js"
 import { startTabs } from "./tabs.js"
 import { Search, startFind } from "./find.js"
+import { startReading } from "./reading.js"
+import { startPrint } from "./print.js"
 
 const page = document.querySelector("#editor")
 const toolbar = document.querySelector("#toolbar")
@@ -31,11 +33,13 @@ function openDocument(bridge, body) {
       handleClick: (view, position, event) => openLink(bridge, event),
     },
   })
-  startTabs(panel, toolbar, editor, file, () => bridge.change(JSON.stringify(file)))
+  const readTabs = startTabs(panel, toolbar, editor, file, () => bridge.change(JSON.stringify(file)))
   buildToolbar(toolbar, editor)
   startCounter(editor, bridge)
   const openFind = startFind(document.querySelector("main"), editor)
   bridge.findRequested.connect(openFind)
+  bridge.readingChanged.connect(startReading(page, editor))
+  bridge.printRequested.connect(startPrint(document.querySelector("#print"), editor, readTabs, bridge))
 }
 
 function openLink(bridge, event) {

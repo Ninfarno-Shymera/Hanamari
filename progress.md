@@ -1,6 +1,6 @@
 # Hanamari — Progreso
 
-**Version actual: 0.058.6** · Ultima version cerrada: 0.057
+**Version actual: 0.058.7** · Ultima version cerrada: 0.057
 **Rama:** `main`
 **Modelo de prueba:** Espeon Mint shimeji by Cachomon *(temporal)*
 Link: [Shimeji Espeon Alter](https://cachomon.com/shimeji.php?g=1&m=0&a=0&t=0&id=369)
@@ -39,6 +39,14 @@ Leyenda: `[~]` aplicado, sin probar en Windows · `[x]` comprobado
 ### Resto
 - [x] Un modelo = una carpeta (`model.json` + `behaviors.json` +
   `sprites/`)
+
+---
+
+## v0.058.7 — Editor: modo lectura
+
+### Funciona `[x]`
+- Modo lectura (Ctrl+Shift+R): sin barra y sin poder cambiar el texto, el
+  titulo ni las pestanas. Se puede buscar, copiar y cambiar de pestana.
 
 ---
 

@@ -9,7 +9,7 @@ from hanamari.brain.driver import Driver
 from PyQt6.QtGui import QFontDatabase
 
 MODEL_RUTE = "resources/models/espeon_mint"
-ICON_RUTE = "resources/icons/logo.png"
+ICON_RUTE = "resources/icons/logo.svg"
 SIZE = 128
 POSITION = "center"
 

@@ -7,7 +7,7 @@ MIN_SIZE = (560, 400)
 SIDEBAR_WIDTH = 200
 MARGIN = 16
 TOGGLE_SIZE = 32
-ICON = "resources/icons/logo.png"
+ICON = "resources/icons/logo.svg"
 
 STYLE = """
 MainWindow { background: #2b2b30; }

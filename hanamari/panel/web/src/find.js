@@ -84,7 +84,7 @@ export function startFind(place, editor) {
   function close() {
     panel.hidden = true
     update()
-    editor.view.focus()
+    editor.isEditable ? editor.view.focus() : place.querySelector("#editor").focus()
   }
  
   // ---- The panel ----

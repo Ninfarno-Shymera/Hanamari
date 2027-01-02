@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from PyQt6.QtCore import QObject, Qt, QUrl, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QColor, QDesktopServices
+from PyQt6.QtCore import QMarginsF, QObject, Qt, QUrl, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QColor, QDesktopServices, QPageLayout, QPageSize
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineUrlRequestInterceptor
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -10,7 +10,7 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 PAGE = QUrl.fromLocalFile(str(Path(__file__).resolve().parent / "web" / "editor.html"))
 BACKGROUND = "#12161c"
 ALLOWED = ("file", "qrc", "data", "blob")       # Everything that is not internet
-
+PAPER = QPageLayout(QPageSize(QPageSize.PageSizeId.Letter), QPageLayout.Orientation.Portrait, QMarginsF(1, 1, 1, 1), QPageLayout.Unit.Inch)
 
 class Offline(QWebEngineUrlRequestInterceptor):
     """Blocks any request that goes to the internet."""
@@ -30,6 +30,9 @@ class Bridge(QObject):
     changed = pyqtSignal()
     counted = pyqtSignal(list, list) 
     findRequested = pyqtSignal()
+    readingChanged = pyqtSignal(bool)
+    printRequested = pyqtSignal(bool)        # every tab, or only the open one
+    prepared = pyqtSignal()
 
     def __init__(self, content: str, parent=None):
         super().__init__(parent)
@@ -58,6 +61,11 @@ class Bridge(QObject):
         """The number of words or characters changed."""
         self.counted.emit(total, selected)
 
+    @pyqtSlot()
+    def printReady(self) -> None:
+        """The white version of the text is ready."""
+        self.prepared.emit()
+
 class EditorView(QWebEngineView):
     """Shows the TipTap page inside a Qt window."""
 
@@ -75,3 +83,18 @@ class EditorView(QWebEngineView):
         page.setWebChannel(channel)
         self.setPage(page)
         self.load(PAGE)
+        self.pdfDone = None                  # who is waiting for the PDF
+        self.bridge.prepared.connect(self._print)
+
+    def toPdf(self, allTabs: bool, done) -> None:
+        """Make a PDF in memory. done receives its bytes, empty if it failed."""
+        self.pdfDone = done
+        self.bridge.printRequested.emit(allTabs)
+
+    def _print(self) -> None:
+        self.page().setBackgroundColor(QColor("white"))      # otherwise the margins come out dark
+        self.page().printToPdf(self._printed, PAPER)
+
+    def _printed(self, data) -> None:
+        self.page().setBackgroundColor(QColor(BACKGROUND))
+        self.pdfDone(data)
