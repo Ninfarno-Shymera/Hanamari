@@ -1,5 +1,5 @@
 from cryptography.exceptions import InvalidTag
-from PyQt6.QtCore import QEventLoop, QObject, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QEventLoop, QObject, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
@@ -10,18 +10,21 @@ from hanamari.panel.window import ICON, bringToFront
 from hanamari.vault.library import Library
 from hanamari.panel.words import WordCount, alwaysShown, amount
 from hanamari.panel.export import DownloadPanel, askPath
+from hanamari.panel.shortcuts import ShortcutsPanel
 
 SIZE = (960, 700)
 MARGIN = 24
 SAVE_DELAY = 1000           # Pause without typing before saving (ms)
 ERRORS = (InvalidTag, OSError, ValueError)      # What can fail with a document
 LAST_KEYS = 150             # Wait before closing: the page sends the last keys (ms)
+ARROW = "resources/icons/gallery/arrow.svg"
+ARROW_SIZE = 36
 
 STYLE = """
 Editor { background: #12161c; }
 QLineEdit { background: transparent; color: #eeeeee; border: none; font-size: 22px; font-weight: bold; }
 QLabel { color: #9a9aa5; font-size: 12px; }
-#hide { background: transparent; color: #70a3cd; border: none; border-radius: 6px; padding: 0 10px 4px; font-size: 22px; }
+#hide { background: transparent; border: none; border-radius: 6px; padding: 2px 12px; }
 #hide:hover { background: #34404f; }
 """
 
@@ -64,15 +67,17 @@ class Editor(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
         self._buildMenus()
-        hide = QPushButton("▾", objectName="hide")
+        self.shortcuts = ShortcutsPanel(self)
+        hide = QPushButton(QIcon(ARROW), "", objectName="hide")
+        hide.setIconSize(QSize(ARROW_SIZE, ARROW_SIZE))
         hide.setToolTip("Menus (Ctrl+Shift+F)")
         hide.setFocusPolicy(Qt.FocusPolicy.NoFocus)      # the text keeps the focus
         hide.clicked.connect(self.menus.toggle)
         top = QHBoxLayout()
         top.addWidget(self.title)
         top.addWidget(hide)
-        layout.addWidget(self.menus)
         layout.addLayout(top)
+        layout.addWidget(self.menus)
         layout.addWidget(self.text, 1)
         bottom = QHBoxLayout()
         bottom.addWidget(self.words)
@@ -132,6 +137,7 @@ class Editor(QWidget):
             ("Reading mode", "Ctrl+Shift+R", self._toggleReading),
             None,
             ("Hide menus", "Ctrl+Shift+F", self.menus.toggle),
+            ("Shortcuts", "F1", lambda: self.shortcuts.reveal()),
         ])
 
     def _askCopy(self) -> None:
