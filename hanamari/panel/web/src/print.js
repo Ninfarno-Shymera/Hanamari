@@ -16,7 +16,8 @@ export function startPrint(place, editor, readTabs, bridge) {
   }
 
   return (all) => {
-    place.replaceChildren(...readTabs(all).map(buildTab))
-    bridge.printReady()
+    const tabs = readTabs(all)
+    place.replaceChildren(...tabs.map(buildTab))
+    bridge.printReady(JSON.stringify(tabs))
   }
 }

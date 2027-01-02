@@ -1,11 +1,13 @@
-from pathlib import Path
+import json
 
+from pathlib import Path
 from PyQt6.QtCore import QMarginsF, QObject, Qt, QUrl, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QColor, QDesktopServices, QPageLayout, QPageSize
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineUrlRequestInterceptor
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+from hanamari.panel.word import toWord
 
 PAGE = QUrl.fromLocalFile(str(Path(__file__).resolve().parent / "web" / "editor.html"))
 BACKGROUND = "#12161c"
@@ -32,7 +34,7 @@ class Bridge(QObject):
     findRequested = pyqtSignal()
     readingChanged = pyqtSignal(bool)
     printRequested = pyqtSignal(bool)        # every tab, or only the open one
-    prepared = pyqtSignal()
+    prepared = pyqtSignal(str)
 
     def __init__(self, content: str, parent=None):
         super().__init__(parent)
@@ -61,10 +63,10 @@ class Bridge(QObject):
         """The number of words or characters changed."""
         self.counted.emit(total, selected)
 
-    @pyqtSlot()
-    def printReady(self) -> None:
-        """The white version of the text is ready."""
-        self.prepared.emit()
+    @pyqtSlot(str)
+    def printReady(self, tabs: str) -> None:
+        """The text is ready to download."""
+        self.prepared.emit(tabs)
 
 class EditorView(QWebEngineView):
     """Shows the TipTap page inside a Qt window."""
@@ -83,13 +85,24 @@ class EditorView(QWebEngineView):
         page.setWebChannel(channel)
         self.setPage(page)
         self.load(PAGE)
-        self.pdfDone = None                  # who is waiting for the PDF
-        self.bridge.prepared.connect(self._print)
+        self.kind = ""
+        self.fileDone = None 
+        self.bridge.prepared.connect(self._makeFile)
 
-    def toPdf(self, allTabs: bool, done) -> None:
-        """Make a PDF in memory. done receives its bytes, empty if it failed."""
-        self.pdfDone = done
+    def toFile(self, kind: str, allTabs: bool, done) -> None:
+        """Make a file in memory. done receives its bytes, empty if it failed."""
+        self.kind = kind
+        self.fileDone = done
         self.bridge.printRequested.emit(allTabs)
+
+    def _makeFile(self, tabs: str) -> None:
+        if self.kind == "pdf":
+            return self._print()
+        try:
+            data = toWord(json.loads(tabs))
+        except (KeyError, ValueError):       # something that Word does not accept
+            data = b""
+        self.fileDone(data)
 
     def _print(self) -> None:
         self.page().setBackgroundColor(QColor("white"))      # otherwise the margins come out dark
@@ -97,4 +110,4 @@ class EditorView(QWebEngineView):
 
     def _printed(self, data) -> None:
         self.page().setBackgroundColor(QColor(BACKGROUND))
-        self.pdfDone(data)
+        self.fileDone(data)

@@ -144,12 +144,12 @@ class Editor(QWidget):
         self.text.setFocus()
         self.text.bridge.readingChanged.emit(reading)
 
-    def _download(self, allTabs: bool) -> None:
-        path = askPath(self, self.title.text())
+    def _download(self, kind: str, allTabs: bool) -> None:
+        path = askPath(self, self.title.text(), kind)
         if path:
             self.status.setText("Downloading...")
-            self.text.toPdf(allTabs, lambda data: self._writeFile(path, data))
-
+            self.text.toFile(kind, allTabs, lambda data: self._writeFile(path, data))
+            
     def _writeFile(self, path, data: bytes) -> None:
         try:
             if not data:
